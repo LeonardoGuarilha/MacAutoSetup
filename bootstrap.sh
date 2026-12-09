@@ -21,6 +21,14 @@ fi
 
 # Install applications via Brewfile
 if [[ -f ./Brewfile ]]; then
+  # Homebrew refuses to load formulae from third-party taps until they are
+  # explicitly trusted, so tap and trust every tap declared in the Brewfile.
+  while read -r tap; do
+    echo "Trusting tap $tap..."
+    brew tap "$tap"
+    brew trust --tap "$tap"
+  done < <(sed -nE 's/^tap "([^"]+)".*/\1/p' ./Brewfile)
+
   echo "Installing applications from Brewfile..."
   brew bundle --file=./Brewfile
 else
@@ -39,8 +47,44 @@ fi
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
 # Use GNU Stow to symlink dotfiles
-echo "Setting up dotfiles with GNU Stow..."
-stow --target="$HOME" --dir=./dotfiles zsh vim nvim aerospace
+# echo "Setting up dotfiles with GNU Stow..."
+# stow --target="$HOME" --dir=./dotfiles zsh vim nvim aerospace
+
+mkdir -p "$HOME/.config"
+cp ./dotfiles/tmux/tmux-sessionizer "$HOME/.config/tmux-sessionizer"
+chmod +x "$HOME/.config/tmux-sessionizer"
+
+# Symlink .tmux.conf so edits in the repo take effect directly
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ln -sf "$REPO_DIR/dotfiles/tmux/.tmux.conf" "$HOME/.tmux.conf"
+
+# Install TPM (Tmux Plugin Manager)
+if [[ ! -d "$HOME/.tmux/plugins/tpm" ]]; then
+  echo "Installing TPM..."
+  git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
+fi
+
+# Install the plugins declared in .tmux.conf
+"$HOME/.tmux/plugins/tpm/bin/install_plugins" || echo "Warning: failed to install tmux plugins"
+
+# Symlink SketchyBar config so edits in the repo take effect directly
+SKETCHYBAR_CONFIG="$HOME/.config/sketchybar"
+if [[ -e "$SKETCHYBAR_CONFIG" && ! -L "$SKETCHYBAR_CONFIG" ]]; then
+  echo "Backing up existing SketchyBar config to $SKETCHYBAR_CONFIG.bak..."
+  rm -rf "$SKETCHYBAR_CONFIG.bak"
+  mv "$SKETCHYBAR_CONFIG" "$SKETCHYBAR_CONFIG.bak"
+fi
+ln -sfn "$REPO_DIR/dotfiles/sketchybar" "$SKETCHYBAR_CONFIG"
+
+# Start SketchyBar (or restart it to pick up the config)
+if command -v sketchybar &>/dev/null; then
+  brew services restart sketchybar || echo "Warning: failed to start sketchybar"
+fi
+
+#cp ./dotfiles/tmux/.tmux-cht.sh $HOME/.tmux-cht.sh
+#cp ./dotfiles/tmux/.tmux-cht-languages $HOME/.tmux-cht-languages
+#cp ./dotfiles/tmux/.tmux-cht-command $HOME/.tmux-cht-command
+
 
 # Optionally restart the shell
 exec zsh -l

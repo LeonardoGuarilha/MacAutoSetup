@@ -1,1 +1,22 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# IDEs / editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Neovim
 dotfiles/nvim/.config/nvim/lazy-lock.json
+
+# Tmux plugins (installed by TPM)
+dotfiles/tmux/.tmux/plugins/
+
+# Secrets / local overrides
+.env
+*.local
