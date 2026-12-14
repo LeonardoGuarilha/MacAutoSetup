@@ -20,3 +20,9 @@ dotfiles/tmux/.tmux/plugins/
 # Secrets / local overrides
 .env
 *.local
+
+# OmniWM: arquivos gerados pelo app (recriados ao iniciar)
+dotfiles/omniwm/.config/omniwm/omniwm-config.d.luau
+dotfiles/omniwm/.config/omniwm/shell/omniwm.d.luau
+dotfiles/omniwm/.config/omniwm/shell/.luaurc
+dotfiles/omniwm/.config/omniwm/shell/default/

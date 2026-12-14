@@ -67,19 +67,29 @@ fi
 # Install the plugins declared in .tmux.conf
 "$HOME/.tmux/plugins/tpm/bin/install_plugins" || echo "Warning: failed to install tmux plugins"
 
-# Symlink SketchyBar config so edits in the repo take effect directly
-SKETCHYBAR_CONFIG="$HOME/.config/sketchybar"
-if [[ -e "$SKETCHYBAR_CONFIG" && ! -L "$SKETCHYBAR_CONFIG" ]]; then
-  echo "Backing up existing SketchyBar config to $SKETCHYBAR_CONFIG.bak..."
-  rm -rf "$SKETCHYBAR_CONFIG.bak"
-  mv "$SKETCHYBAR_CONFIG" "$SKETCHYBAR_CONFIG.bak"
-fi
-ln -sfn "$REPO_DIR/dotfiles/sketchybar" "$SKETCHYBAR_CONFIG"
+# SketchyBar desativado: substituído pela barra nativa do OmniWM
+# # Symlink SketchyBar config so edits in the repo take effect directly
+# SKETCHYBAR_CONFIG="$HOME/.config/sketchybar"
+# if [[ -e "$SKETCHYBAR_CONFIG" && ! -L "$SKETCHYBAR_CONFIG" ]]; then
+#   echo "Backing up existing SketchyBar config to $SKETCHYBAR_CONFIG.bak..."
+#   rm -rf "$SKETCHYBAR_CONFIG.bak"
+#   mv "$SKETCHYBAR_CONFIG" "$SKETCHYBAR_CONFIG.bak"
+# fi
+# ln -sfn "$REPO_DIR/dotfiles/sketchybar" "$SKETCHYBAR_CONFIG"
 
-# Start SketchyBar (or restart it to pick up the config)
-if command -v sketchybar &>/dev/null; then
-  brew services restart sketchybar || echo "Warning: failed to start sketchybar"
+# # Start SketchyBar (or restart it to pick up the config)
+# if command -v sketchybar &>/dev/null; then
+#   brew services restart sketchybar || echo "Warning: failed to start sketchybar"
+# fi
+
+# Symlink OmniWM config so edits in the repo take effect directly
+OMNIWM_CONFIG="$HOME/.config/omniwm"
+if [[ -e "$OMNIWM_CONFIG" && ! -L "$OMNIWM_CONFIG" ]]; then
+  echo "Backing up existing OmniWM config to $OMNIWM_CONFIG.bak..."
+  rm -rf "$OMNIWM_CONFIG.bak"
+  mv "$OMNIWM_CONFIG" "$OMNIWM_CONFIG.bak"
 fi
+ln -sfn "$REPO_DIR/dotfiles/omniwm/.config/omniwm" "$OMNIWM_CONFIG"
 
 #cp ./dotfiles/tmux/.tmux-cht.sh $HOME/.tmux-cht.sh
 #cp ./dotfiles/tmux/.tmux-cht-languages $HOME/.tmux-cht-languages

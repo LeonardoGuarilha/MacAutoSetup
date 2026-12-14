@@ -1,7 +1,7 @@
 # brew install --cask nikitabobko/tap/aerospace
-tap "nikitabobko/tap" # Aerospace
+# tap "nikitabobko/tap" # Aerospace (substituído pelo OmniWM)
 tap "jorgerojas26/lazysql"
-tap "FelixKratz/formulae" # JankyBorders (borders)
+# tap "FelixKratz/formulae" # JankyBorders (substituído pelas bordas do OmniWM)
 #tap "adibhanna/tsm"
 
 # CLI Tools
@@ -27,8 +27,8 @@ brew "gdb"
 #brew "sfml@2"
 brew "kubectl"       # Kubernetes CLI
 brew "tailscale"     # Secure mesh VPN for homelab and remote access
-brew "borders"       # Window borders for AeroSpace (FelixKratz/formulae)
-brew "sketchybar"
+# brew "borders"       # Window borders for AeroSpace (substituído pelo OmniWM)
+# brew "sketchybar"   # substituído pela barra nativa do OmniWM
 
 # Languages n stuff
 brew "python"
@@ -55,7 +55,7 @@ cask "visual-studio-code"
 # cask "raycast"
 cask "docker"
 #cask "ghostty"
-cask "aerospace"
+# cask "aerospace"   # substituído pelo OmniWM
 cask "caffeine"
 cask "discord"
 cask "chatgpt"
@@ -65,6 +65,7 @@ cask "jetbrains-toolbox"
 cask "zed"
 cask "qt-creator"
 cask "qt-design-studio"
+cask "omniwm"       # Window manager (config em dotfiles/omniwm)
 # cash "zoom" - I don't want to install this by default
 
 # Fonts
