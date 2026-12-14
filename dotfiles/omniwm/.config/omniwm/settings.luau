@@ -45,7 +45,7 @@ return {
             monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230",
             monitorName = "Built-in Retina Display",
             innerGap = 5,
-            outerGapTop = 50, -- 32 da barra de menus + 8 do yOffset + folga (o OmniWM desconta a barra de menus)
+            outerGapTop = 42, -- 32 menu bar (subtraido) + 12 da barra de 44 que sobra + 10 de espaco
             outerGapLeft = 5,
             outerGapRight = 5,
             outerGapBottom = 5,
