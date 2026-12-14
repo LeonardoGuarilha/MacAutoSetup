@@ -6,7 +6,7 @@ A lean, modern development environment for macOS that brings the Linux tiling wi
 
 - 🚀 Zsh with Zap — plugin manager for a clean, fast shell
 - 🧠 Raycast — fast launcher & automation
-- 🪟 Aerospace — tiling window management (like i3, for Mac)
+- 🪟 OmniWM — tiling window manager (dwindle layout) with built-in focus borders and a native status bar
 - 🧑‍💻 Astronvim — full-featured, sane Neovim IDE config
 - 🧘 Minimal Vim config — if you want to keep it light
 - 🖋️ GNU Stow — simple, modular dotfile management
@@ -87,7 +87,7 @@ git, fzf, ripgrep, bat, htop, lazygit, lazysql, awscli, jq, gh, tmux, stow, neov
 
 ### 💻 GUI Apps
 
-raycast, aerospace, ghostty, iterm2, visual-studio-code, docker, caffeine
+raycast, omniwm, ghostty, iterm2, visual-studio-code, docker, caffeine
 
 ### 🖥️ Fonts
 
@@ -96,6 +96,43 @@ JetBrains Mono Nerd Font (for beautiful glyphs and coding ligatures)
 ### 🧪 Dev Environment
 
 python, pipx, node, nvm
+
+## 🪟 Window Manager (OmniWM)
+
+[OmniWM](https://github.com/OmniNull/OmniWM) replaces the old AeroSpace + SketchyBar + JankyBorders setup.
+Its config lives in `dotfiles/omniwm/.config/omniwm/` and `bootstrap.sh` symlinks it to `~/.config/omniwm`.
+OmniWM reloads the files when you save them.
+
+| File | What it configures |
+|---|---|
+| `settings.luau` | Dwindle layout, workspaces 1–9, gaps, focus border (Rosé Pine iris) |
+| `init.luau` | Keybindings and modes (ported from the AeroSpace config) |
+| `shell/shell.luau` | Native bar: Apple menu, workspaces, active app, volume, battery, clock (rose-pine theme) |
+
+### ⌨️ Keybindings
+
+| Keys | Action |
+|---|---|
+| `Alt+Enter` / `Alt+B` / `Alt+E` | Open rex / Zen / Finder in `$HOME` |
+| `Alt+C` | Screenshot a region to the clipboard |
+| `Alt+Q` | Close the focused window |
+| `Alt+H/J/K/L` | Focus left / down / up / right |
+| `Alt+Shift+H/J/K/L` | Move the window |
+| `Alt+-` / `Alt+=` | Shrink / grow the focused window |
+| `Alt+F` | Fullscreen |
+| `Alt+S` / `Alt+W` | Toggle split orientation / swap the split |
+| `Alt+Shift+Space` | Toggle floating |
+| `Alt+1…9` / `Alt+Shift+1…9` | Go to workspace / move the window to workspace |
+| `Alt+Shift+Tab` | Move the current workspace to the next monitor (wraps around) |
+| `Alt+R` | Resize mode: `H/J/K/L` resize, `Enter`/`Esc` exit |
+| `Alt+Shift+;` | Service mode (one shot): `R` balance sizes, `F` toggle floating, `Backspace` close other windows, `Shift+H/J/K/L` choose where the next window opens |
+
+### ⚠️ Config gotchas
+
+- Workspace `id`s in `settings.luau` must be UUIDs. If any value is invalid, OmniWM ignores the whole file and uses its defaults.
+- Options in `shell.luau` go inside `profiles = { default = { ... } }`.
+- In `init.luau`, a key combination can't be bound in the main mode and inside another mode at the same time. If it is, the whole file is discarded.
+- `omniwmctl query shell-widgets --format json` lists bar config problems.
 
 ## 📁 Dotfiles & Config
 
@@ -108,7 +145,9 @@ dotfiles/
 ├── zsh/
 ├── nvim/        # Minimal Neovim config
 ├── vim/         # Classic Vim config (optional)
-├── aerospace/   # Tiling window manager config
+├── omniwm/      # Tiling window manager, borders and status bar config
+├── aerospace/   # Legacy (replaced by OmniWM, kept for reference)
+├── sketchybar/  # Legacy (replaced by OmniWM's bar, kept for reference)
 ├── iterm2/
 ├── ghostty/
 └── …
@@ -124,7 +163,7 @@ creates symlinks for config files in your home directory.
 
 ## ✅ Result
 
-- Feels like Arch or Debian with i3, but polished for Mac
+- Feels like a Linux tiling WM (i3/bspwm style), but polished for Mac
 - Astronvim or minimal Vim: pick your workflow
 - Tiling window control and keybindings
 - Clean terminal with Nerd Font and modern CLI tools
