@@ -8,6 +8,7 @@ return {
         defaultLayoutType = "dwindle",
         hotkeysEnabled = true,
         ipcEnabled = true, -- necessário para o omniwmctl
+        preventSleepEnabled = true,
     },
 
     -- Sem atalhos padrão do OmniWM: todos os atalhos vêm do init.luau
@@ -30,7 +31,35 @@ return {
     -- O outer.top=40 existia para o SketchyBar; a barra nativa reserva o próprio espaço.
     gaps = {
         size = 5,
-        outer = { left = 5, right = 5, top = 5, bottom = 5 },
+        -- Janela sozinha no workspace usa o modo "fill" (tela cheia), que ignora os gaps externos sem isto
+        fullscreenUsesOuterGaps = true,
+        outer = { left = 5, right = 5, top = 12, bottom = 5 }, -- top: espaço entre a barra e as janelas
+    },
+
+    -- outerGapTop por monitor = espaço entre a barra do OmniWM e as janelas.
+    -- Notebook: a barra desce 8pt (yOffset no shell.luau), o espaço reservado não conta isso,
+    -- e a altura da barra de menus (32) é descontada do outerGapTop.
+    monitorGapOverrides = {
+        {
+            id = "531DFB44-BD1C-4441-BF73-1DE7DCD27C30",
+            monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230",
+            monitorName = "Built-in Retina Display",
+            innerGap = 5,
+            outerGapTop = 50, -- 32 da barra de menus + 8 do yOffset + folga (o OmniWM desconta a barra de menus)
+            outerGapLeft = 5,
+            outerGapRight = 5,
+            outerGapBottom = 5,
+        },
+        {
+            id = "C2B01FE3-610F-4FB3-BD7C-DB2AFC0D2560",
+            monitorDisplayUUID = "FAC2AC57-84A0-4438-899C-171E34508CBD",
+            monitorName = "VG27AQL3A",
+            innerGap = 5,
+            outerGapTop = 10,
+            outerGapLeft = 5,
+            outerGapRight = 5,
+            outerGapBottom = 5,
+        },
     },
 
     dwindle = {
@@ -41,7 +70,7 @@ return {
     -- JankyBorders: width=8 active_color=0xffc4a7e7 (Rose Pine "iris")
     borders = {
         enabled = true,
-        width = 8,
+        width = 4,
         color = { red = 0.7686, green = 0.6549, blue = 0.9059, alpha = 1.0 },
         darkColor = { red = 0.7686, green = 0.6549, blue = 0.9059, alpha = 1.0 },
         -- inactive_color (0xff26233a) não tem equivalente; o mais próximo é escurecer as janelas sem foco.
@@ -50,7 +79,8 @@ return {
 
     focus = {
         -- AeroSpace: on-focused-monitor-changed = move-mouse monitor-lazy-center (aproximação)
-        moveMouseToFocusedWindow = false,
+        moveMouseToFocusedWindow = true,
         crossesMonitorAtEdge = true,
+        followsWindowToMonitor = true,
     },
 }
