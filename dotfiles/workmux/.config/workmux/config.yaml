@@ -1,0 +1,32 @@
+# workmux: git worktrees + tmux. Global config (per-project: .workmux.yaml).
+# Run `workmux config reference` for every option.
+
+# One tmux session per worktree, with the same layout as tmux-sessionizer.
+mode: session
+
+# Session name: "<project>@<branch>", e.g. CQRSBasic@feature-login
+window_prefix: "{project}@"
+
+agent: claude
+
+windows:
+  - name: vim
+    panes:
+      - name: vim
+        command: nvim .
+        focus: true
+  - name: claude
+    panes:
+      - name: claude
+        command: <agent>
+
+# Worktrees live next to the repo: ~/development/dotnet/CQRSBasic__worktrees/<branch>
+# (tmux-sessionizer hides the *__worktrees folders.)
+
+# Copy local, untracked files the app needs into each new worktree.
+files:
+  copy:
+    - .env
+    - .env.local
+    - appsettings.Development.json
+nerdfont: true

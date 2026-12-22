@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# tmux-dev-session: the single source of truth for the dev session layout.
+#
+#   window 1 "vim"    -> pane "vim"    running nvim
+#   window 2 "claude" -> pane "claude" running claude
+#
+# Usage:
+#   tmux-dev-session <dir>   create (or reuse) the session for <dir> and attach/switch to it
+#   tmux-dev-session --here  turn the current, freshly created session into the layout
+#                            (used by sesh's [[wildcard]] startup_command)
+
+set -euo pipefail
+
+# In a Rex terminal (and not in a tmux inside it): same layout, as a Rex session.
+if [[ -z ${TMUX:-} && -n ${REX_BLOCK:-} ]]; then
+    exec "$HOME/.local/bin/rex-dev-session" "$@"
+fi
+
+# Start the program from the shell (instead of as the pane command) so that
+# quitting nvim/claude drops back to a shell instead of closing the window.
+add_claude_window() { # <session> <dir>
+    tmux new-window -d -t "=$1:" -n claude -c "$2"
+    tmux select-pane -t "=$1:claude" -T claude
+    tmux send-keys -t "=$1:claude" "claude" Enter
+}
+
+if [[ ${1:-} == --here ]]; then
+    session=$(tmux display-message -p '#{session_name}')
+    dir=$(tmux display-message -p '#{pane_current_path}')
+    tmux rename-window vim
+    tmux select-pane -T vim
+    add_claude_window "$session" "$dir"
+    exit 0 # caller (sesh) starts nvim in this pane
+fi
+
+dir=$(cd "${1:?usage: tmux-dev-session <dir> | --here}" && pwd)
+name=$(basename "$dir" | tr '.:' '__')
+
+# Two projects can share a basename (e.g. ~/development/fullcycle and
+# ~/development/java/fullcycle): fall back to "<parent>-<name>".
+if tmux has-session -t "=$name" 2>/dev/null &&
+    [[ $(tmux display-message -p -t "=$name:" '#{session_path}') != "$dir" ]]; then
+    name="$(basename "$(dirname "$dir")" | tr '.:' '__')-$name"
+fi
+
+if ! tmux has-session -t "=$name" 2>/dev/null; then
+    tmux new-session -d -s "$name" -n vim -c "$dir"
+    tmux select-pane -t "=$name:vim" -T vim
+    tmux send-keys -t "=$name:vim" "nvim ." Enter
+    add_claude_window "$name" "$dir"
+    tmux select-window -t "=$name:vim"
+    command -v zoxide >/dev/null && zoxide add "$dir" # so sesh lists it later
+fi
+
+if [[ -z ${TMUX:-} ]]; then
+    exec tmux attach-session -t "=$name"
+else
+    tmux switch-client -t "=$name"
+fi

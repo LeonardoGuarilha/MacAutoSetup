@@ -10,3 +10,6 @@ plug "MichaelAquilina/zsh-you-should-use"
 
 autoload -Uz compinit
 compinit
+
+# zoxide: directory frecency (feeds `sesh list -z`)
+command -v zoxide >/dev/null && eval "$(zoxide init zsh)"

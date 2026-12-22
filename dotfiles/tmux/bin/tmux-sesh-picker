@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# tmux-sesh-picker: fzf front-end for sesh (manage open sessions).
+# Starts with only the running sessions; ^a shows everything.
+#
+#   enter   connect     ctrl-d  kill session      ctrl-a  all
+#   ctrl-t  running     ctrl-g  configured        ctrl-x  zoxide
+#   ctrl-f  ~/development projects
+#
+# Typing something that matches nothing and pressing enter creates a session:
+# a directory path (~ allowed) opens a session there, anything else becomes
+# a new empty session with that name (in $HOME).
+#
+# Also runs in Rex (sesh and workmux detect it through $REX_BLOCK).
+
+if [[ -z ${TMUX:-} && -n ${REX_BLOCK:-} ]]; then
+    kill_cmd='sesh kill {2..}'
+    # sesh can't switch the app's session, so create it in the background
+    connect() { exec "$HOME/.local/bin/rex-select" "$(sesh connect -b "$1" | tail -1)"; }
+    create() { rex new "$1" -c "$HOME" >/dev/null; }
+else
+    kill_cmd='tmux kill-session -t "="{2..}'
+    connect() { exec sesh connect "$1"; }
+    create() { tmux has-session -t "=$1" 2>/dev/null || tmux new-session -d -s "$1" -c "$HOME"; }
+fi
+
+out=$(sesh list --running --icons | fzf \
+    --print-query \
+    --ansi --no-sort --layout=reverse --border=rounded --border-label=' sesh ' --prompt='abertas> ' \
+    --header='enter: conectar (sem match: cria)  ^d: matar  ^a: todas  ^t: abertas  ^g: config  ^x: zoxide  ^f: development' \
+    --bind='tab:down,btab:up' \
+    --bind='ctrl-a:change-prompt(todas> )+reload(sesh list --icons --hide-duplicates)' \
+    --bind='ctrl-t:change-prompt(abertas> )+reload(sesh list --running --icons)' \
+    --bind='ctrl-g:change-prompt(config> )+reload(sesh list --config --icons)' \
+    --bind='ctrl-x:change-prompt(zoxide> )+reload(sesh list --zoxide --icons)' \
+    --bind="ctrl-f:change-prompt(development> )+reload(find $HOME/development -mindepth 2 -maxdepth 2 -type d -not -name '.*' -not -name '*__worktrees' | sort -f)" \
+    --bind="ctrl-d:execute-silent($kill_cmd)+change-prompt(abertas> )+reload(sesh list --running --icons)" \
+    --preview-window='right:50%' \
+    --preview='sesh preview {}')
+status=$?
+(( status == 130 )) && exit 0 # esc / ctrl-c: just close
+
+query=$(sed -n 1p <<<"$out")
+selected=$(sed -n 2p <<<"$out")
+
+if [[ -n $selected ]]; then
+    connect "$selected"
+fi
+
+# Nothing matched: create a session from what was typed.
+[[ -z ${query// /} ]] && exit 0
+target=${query/#\~/$HOME}
+if [[ -d $target ]]; then
+    connect "$(cd "$target" && pwd)"
+fi
+
+name=$(tr '.: ' '___' <<<"$query")
+create "$name"
+connect "$name"

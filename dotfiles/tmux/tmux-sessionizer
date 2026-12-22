@@ -1,23 +1,63 @@
 #!/usr/bin/env bash
+# tmux-sessionizer: pick a project from ~/development (shown as a tree) and
+# open it as a tmux session with two windows: "vim" (nvim) and "claude".
+#
+#   tmux-sessionizer            -> fzf tree picker
+#   tmux-sessionizer <dir>      -> open <dir> directly
+
+DEV_DIR="${DEV_DIR:-$HOME/development}"
+
+# Projects outside ~/development, listed at the top of the picker.
+EXTRA_DIRS=(
+    "$HOME/personal/MacAutoSetup"
+)
+
+list_tree() {
+    local top child children i n branch
+    local c_top=$'\e[1;34m' c_branch=$'\e[90m' c_reset=$'\e[0m'
+
+    for child in "${EXTRA_DIRS[@]}"; do
+        [[ -d $child ]] || continue
+        printf '%s\t%s %s%s%s\n' "$child" "$(basename "$child")" \
+            "${c_branch}" "~${child#$HOME}" "${c_reset}"
+    done
+
+    while IFS= read -r top; do
+        printf '%s\t%s%s/%s\n' "$top" "$c_top" "$(basename "$top")" "$c_reset"
+
+        # (no mapfile: keep it working on macOS' stock bash 3.2)
+        children=()
+        while IFS= read -r child; do children+=("$child"); done < <(
+            find "$top" -mindepth 1 -maxdepth 1 -type d \
+                -not -name '.*' -not -name '*__worktrees' | sort -f
+        )
+        n=${#children[@]}
+        for ((i = 0; i < n; i++)); do
+            child=${children[i]}
+            if ((i == n - 1)); then branch="└─"; else branch="├─"; fi
+            # The parent name is kept (dimmed) at the end so "dotnet cqrs" matches.
+            printf '%s\t%s%s%s %s %s%s%s\n' "$child" \
+                "${c_branch}" "$branch" "${c_reset}" \
+                "$(basename "$child")" \
+                "${c_branch}" "$(basename "$top")" "${c_reset}"
+        done
+    done < <(find "$DEV_DIR" -mindepth 1 -maxdepth 1 -type d -not -name '.*' | sort -f)
+}
 
 if [[ $# -eq 1 ]]; then
     selected=$1
 else
-    selected=$(find /Users/leonardo/development -mindepth 1 -maxdepth 1 -type d | fzf)
+    preview='d={1}; git -C "$d" log --oneline --decorate --color=always -1 2>/dev/null; echo;
+             eza --tree --level=2 --icons --color=always --git-ignore "$d" 2>/dev/null || ls -1A "$d"'
+    selected=$(list_tree | fzf \
+        --ansi --no-sort --tiebreak=index --layout=reverse \
+        --delimiter=$'\t' --with-nth=2 \
+        --prompt='dev> ' --border-label=' development ' --border=rounded \
+        --header='enter: abrir sessão (vim + claude)' \
+        --preview="$preview" --preview-window='right:45%' |
+        cut -f1)
 fi
 
-if [[ -z $selected ]]; then
-    exit 0
-fi
+[[ -z $selected ]] && exit 0
 
-selected_name=$(basename "$selected" | tr . _)
-
-if ! tmux has-session -t "=$selected_name" 2> /dev/null; then
-    tmux new-session -ds "$selected_name" -c "$selected"
-fi
-
-if [[ -z $TMUX ]]; then
-    tmux attach-session -t "=$selected_name"
-else
-    tmux switch-client -t "=$selected_name"
-fi
+exec "$HOME/.local/bin/tmux-dev-session" "$selected"

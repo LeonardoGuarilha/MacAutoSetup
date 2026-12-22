@@ -50,13 +50,47 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 # echo "Setting up dotfiles with GNU Stow..."
 # stow --target="$HOME" --dir=./dotfiles zsh vim nvim aerospace
 
-mkdir -p "$HOME/.config"
-cp ./dotfiles/tmux/tmux-sessionizer "$HOME/.config/tmux-sessionizer"
-chmod +x "$HOME/.config/tmux-sessionizer"
-
-# Symlink .tmux.conf so edits in the repo take effect directly
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ln -sf "$REPO_DIR/dotfiles/tmux/.tmux.conf" "$HOME/.tmux.conf"
+
+# link <repo path> <target>: symlink so edits in the repo take effect directly.
+# A real file/dir already at <target> is moved to <target>.bak first.
+link() {
+  local src="$REPO_DIR/$1" dst="$2"
+  mkdir -p "$(dirname "$dst")"
+  if [[ -e "$dst" && ! -L "$dst" ]]; then
+    echo "Backing up $dst to $dst.bak..."
+    rm -rf "$dst.bak"
+    mv "$dst" "$dst.bak"
+  fi
+  ln -sfn "$src" "$dst"
+}
+
+# Zsh (Ctrl+f -> tmux-sessionizer, zoxide, aliases)
+link dotfiles/zsh/.zshrc "$HOME/.zshrc"
+link dotfiles/zsh/.zsh.d "$HOME/.zsh.d"
+
+# Tmux + dev flow scripts
+link dotfiles/tmux/.tmux.conf "$HOME/.tmux.conf"
+link dotfiles/tmux/tmux-sessionizer "$HOME/.config/tmux-sessionizer"
+for script in "$REPO_DIR"/dotfiles/tmux/bin/*; do
+  link "dotfiles/tmux/bin/$(basename "$script")" "$HOME/.local/bin/$(basename "$script")"
+done
+
+# Rex: same keys and dev flow as tmux
+link dotfiles/rex/.config/rex/init.lua "$HOME/.config/rex/init.lua"
+for script in "$REPO_DIR"/dotfiles/rex/bin/*; do
+  link "dotfiles/rex/bin/$(basename "$script")" "$HOME/.local/bin/$(basename "$script")"
+done
+
+# sesh (session manager) and workmux (git worktrees)
+link dotfiles/sesh/.config/sesh/sesh.toml "$HOME/.config/sesh/sesh.toml"
+link dotfiles/workmux/.config/workmux/config.yaml "$HOME/.config/workmux/config.yaml"
+
+# Claude Code CLI (the "claude" window of every dev session)
+if ! command -v claude &>/dev/null && [[ ! -x "$HOME/.local/bin/claude" ]]; then
+  echo "Installing Claude Code..."
+  curl -fsSL https://claude.ai/install.sh | bash || echo "Warning: failed to install Claude Code"
+fi
 
 # Install TPM (Tmux Plugin Manager)
 if [[ ! -d "$HOME/.tmux/plugins/tpm" ]]; then

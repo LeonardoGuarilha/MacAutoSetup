@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# rex-dev-session: Rex version of tmux-dev-session (which hands over to this
+# script when it runs in a Rex terminal outside tmux). Same layout:
+#
+#   tab 1 "vim"    -> pane "vim"    running nvim
+#   tab 2 "claude" -> pane "claude" running claude
+#
+# Usage:
+#   rex-dev-session <dir>   create (or reuse) the session for <dir> and show it
+#   rex-dev-session --here  turn the current, freshly created session into the layout
+#                           (used by sesh's startup_command)
+
+set -euo pipefail
+
+# Rex sessions don't remember the directory they were created in (tmux's
+# #{session_path}), so keep "<session id>\t<dir>" lines here.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/rex-dev-sessions"
+mkdir -p "$(dirname "$state")"
+touch "$state"
+
+# A tab whose program is typed into a shell, so that quitting nvim/claude
+# drops back to the shell instead of closing the tab.
+tab() { # <name> <dir> <command>
+    jq -nc --arg name "$1" --arg dir "$2" --arg cmd "$3"$'\n' '{
+        window_label: $name,
+        layout: {block: {
+            flavor: "com.superlogical.terminal.shell",
+            label: $name,
+            options: {cwd: $dir, initial_input: $cmd}
+        }}
+    }'
+}
+
+session_id() { # <label>
+    rex ls --json | jq -r --arg l "$1" 'first(.sessions[] | select(.label == $l) | .session_id) // empty'
+}
+
+if [[ ${1:-} == --here ]]; then
+    me=$(rex whoami --json)
+    session=$(jq -r .session_id <<<"$me")
+    rex window rename -s "$session" "$(jq -r .window_id <<<"$me")" vim >/dev/null
+    rex api call -s "$session" session.set_block_label \
+        "$(jq -c '{block_id, label: "vim"}' <<<"$me")" >/dev/null
+    rex api call -s "$session" session.new_window \
+        "$(tab claude "$PWD" claude | jq -c '. + {focus: false}')" >/dev/null
+    printf '%s\t%s\n' "$session" "$PWD" >>"$state"
+    exit 0 # caller (sesh) starts nvim in this pane
+fi
+
+dir=$(cd "${1:?usage: rex-dev-session <dir> | --here}" && pwd)
+name=$(basename "$dir" | tr '.:' '__')
+id=$(session_id "$name")
+
+# Two projects can share a basename: fall back to "<parent>-<name>".
+if [[ -n $id ]]; then
+    known=$(awk -F'\t' -v id="$id" '$1 == id {d = $2} END {print d}' "$state")
+    if [[ -n $known && $known != "$dir" ]]; then
+        name="$(basename "$(dirname "$dir")" | tr '.:' '__')-$name"
+        id=$(session_id "$name")
+    fi
+fi
+
+if [[ -z $id ]]; then
+    created=$(rex api call session.create "$(jq -nc --arg name "$name" \
+        --argjson vim "$(tab vim "$dir" 'nvim .')" \
+        --argjson claude "$(tab claude "$dir" claude)" \
+        '{label: $name, initial_windows: [$vim, $claude]}')")
+    id=$(jq -r .session_id <<<"$created")
+    rex focus -s "$id" "$(jq -r '.initial_windows[0].window_id' <<<"$created")" >/dev/null
+    printf '%s\t%s\n' "$id" "$dir" >>"$state"
+    if command -v zoxide >/dev/null; then zoxide add "$dir"; fi # so sesh lists it later
+fi
+
+exec "$HOME/.local/bin/rex-select" "$id"

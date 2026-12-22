@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# tmux-git-branches: browse the git branches of a repo and open any of them as a
+# worktree session (via workmux: windows "vim" + "claude").
+#
+#   enter   open the branch in a worktree (creates it if needed)
+#   ctrl-n  create a NEW branch + worktree named after what you typed
+#   ctrl-s  plain `git switch` in the current checkout (no worktree)
+#   ctrl-r  toggle remote branches
+#
+# Usage: tmux-git-branches [dir]   (default: current dir)
+# Also runs in Rex (workmux detects it through $REX_BLOCK).
+
+open_worktree() { # <workmux add args...> <branch>
+    if [[ -n ${TMUX:-} || -z ${REX_BLOCK:-} ]]; then
+        workmux add "$@"
+        return
+    fi
+    # Rex: create it in the background, then let rex-select show the session.
+    local branch=${*: -1} session
+    workmux add -b "$@" || return
+    session=$(workmux list --json | jq -r --arg b "$branch" --arg l "${branch#*/}" \
+        '[.[] | select(.branch == $b or .branch == $l)] | sort_by(.branch != $b)[0] | "\(.project)@\(.handle)"')
+    # name the panes after their tab (.tmux.conf does it with a hook)
+    rex session inspect "$session" --json |
+        jq -c '.windows[] | .label as $l | .layers[].blocks[] | select(.label == "shell") | {block_id, label: $l}' |
+        while IFS= read -r args; do
+            rex api call -s "$session" session.set_block_label "$args" </dev/null >/dev/null
+        done
+    "$HOME/.local/bin/rex-select" "$session"
+}
+
+cd "${1:-$PWD}" || exit 1
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "Not a git repository: $PWD"
+    read -rsn1 -p "Press any key..."
+    exit 1
+fi
+
+list_branches() { # [remote]
+    local refs=(refs/heads)
+    [[ ${1:-} == remote ]] && refs+=(refs/remotes)
+    # branches checked out in a worktree get a marker
+    local wt
+    wt=$(git worktree list --porcelain | sed -n 's#^branch refs/heads/##p')
+    git for-each-ref --sort=-committerdate "${refs[@]}" \
+        --format=$'%(refname:short)\t%(HEAD)\t%(committerdate:relative)\t%(subject)' |
+        grep -v $'^[^\t]*/HEAD\t' |
+        while IFS=$'\t' read -r name head date subject; do
+            mark=" "
+            [[ $head == "*" ]] && mark=$'\e[32m*\e[0m'
+            grep -qxF "$name" <<<"$wt" && [[ $head != "*" ]] && mark=$'\e[35m◆\e[0m'
+            printf '%s\t%s %-40s \e[33m%-16s\e[0m \e[90m%s\e[0m\n' \
+                "$name" "$mark" "$name" "$date" "$subject"
+        done
+}
+export -f list_branches
+
+out=$(list_branches | fzf \
+    --with-shell='bash -c' \
+    --ansi --no-sort --layout=reverse --print-query --expect=ctrl-n,ctrl-s \
+    --delimiter=$'\t' --with-nth=2 \
+    --border=rounded --border-label=" branches · $(basename "$(git rev-parse --show-toplevel)") " \
+    --prompt='branch> ' \
+    --header=$'enter: worktree  ctrl-n: nova branch  ctrl-s: git switch  ctrl-r: remotas\n* atual   ◆ já tem worktree' \
+    --bind='ctrl-r:transform:[[ $FZF_PROMPT == *remote* ]] && echo "change-prompt(branch> )+reload(list_branches)" || echo "change-prompt(branch+remote> )+reload(list_branches remote)"' \
+    --preview='git log --graph --color=always --format="%C(auto)%h %s %C(dim)%cr %an" -30 {1}' \
+    --preview-window='right:50%')
+[[ -z $out ]] && exit 0
+
+query=$(sed -n 1p <<<"$out")
+key=$(sed -n 2p <<<"$out")
+branch=$(sed -n 3p <<<"$out" | cut -f1)
+
+case $key in
+ctrl-n)
+    [[ -z $query ]] && exit 0
+    open_worktree "$query" || { read -rsn1 -p "Press any key..."; exit 1; }
+    ;;
+ctrl-s)
+    [[ -z $branch ]] && exit 0
+    git switch "${branch#origin/}" || { read -rsn1 -p "Press any key..."; exit 1; }
+    ;;
+*)
+    [[ -z $branch ]] && exit 0
+    # the branch checked out in this checkout: just open the repo itself
+    if [[ $branch == "$(git branch --show-current)" ]]; then
+        exec "$HOME/.local/bin/tmux-dev-session" "$(git rev-parse --show-toplevel)"
+    fi
+    # -o: reuse the worktree/session if it already exists
+    open_worktree -o "$branch" || { read -rsn1 -p "Press any key..."; exit 1; }
+    ;;
+esac

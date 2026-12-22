@@ -1,0 +1,19 @@
+#:schema https://github.com/joshmedeski/sesh/raw/main/sesh.schema.json
+# sesh: session manager. Opened with `prefix + s` (see tmux-sesh-picker).
+
+# running sessions first, then configured ones, then zoxide history
+sort_order = ["running", "config", "zoxide"]
+
+[default_session]
+preview_command = "eza --tree --level=2 --icons --color=always --git-ignore {} 2>/dev/null || ls -1A {}"
+
+# Any project under ~/development opened through sesh gets the same layout as
+# tmux-sessionizer: window "vim" (nvim) + window "claude".
+[[wildcard]]
+pattern = "~/development/*/*"
+startup_command = "~/.local/bin/tmux-dev-session --here && nvim ."
+
+[[session]]
+name = "dotfiles"
+path = "~/personal/MacAutoSetup"
+startup_command = "~/.local/bin/tmux-dev-session --here && nvim ."

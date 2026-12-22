@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# rex-select: show a session in the Rex app (tmux's switch-client).
+#
+# A CLI can only change the visible session when Settings > Remote Control is
+# on. In the popups opened from init.lua (REX_POPUP) the message waits for a
+# key, because the popup closes with the script.
+#
+# Usage: rex-select <session id | label>
+
+target=${1:?usage: rex-select <session id | label>}
+session=$(rex ls --json | jq -c --arg t "$target" \
+    'first(.sessions[] | select(.session_id == $t or .label == $t)) // empty')
+if [[ -z $session ]]; then
+    echo "rex-select: no session '$target'" >&2
+    exit 1
+fi
+id=$(jq -r .session_id <<<"$session")
+
+if ! rex do session.select session_id="$id" >/dev/null 2>&1; then
+    echo "Sessão '$(jq -r .label <<<"$session")' pronta. Abra com ctrl+a S"
+    echo "(para trocar direto daqui, ligue Remote Control nos Settings do Rex)."
+    if [[ -n ${REX_POPUP:-} ]]; then read -rsn1; fi
+fi

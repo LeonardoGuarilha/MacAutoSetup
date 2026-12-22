@@ -16,3 +16,6 @@ alias tp='todo.sh pri'
 alias te='nvim ~/DB/todo.txt' # let's me just take a look at the todo file
 
 alias vim=nvim
+
+# workmux (git worktrees + tmux)
+alias wm=workmux

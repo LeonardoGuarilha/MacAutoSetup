@@ -1,6 +1,7 @@
 # brew install --cask nikitabobko/tap/aerospace
 # tap "nikitabobko/tap" # Aerospace (substituído pelo OmniWM)
 tap "jorgerojas26/lazysql"
+tap "raine/workmux"
 # tap "FelixKratz/formulae" # JankyBorders (substituído pelas bordas do OmniWM)
 #tap "adibhanna/tsm"
 
@@ -18,6 +19,10 @@ brew "yq"
 brew "gh"
 brew "delta"
 brew "tmux"
+brew "sesh"          # tmux session manager (prefix + s)
+brew "zoxide"        # directory frecency, used by sesh
+brew "eza"           # tree previews in the pickers
+brew "raine/workmux/workmux" # git worktrees + tmux sessions (prefix + b / C-w)
 brew "stow"
 brew "neovim"
 brew "rust"
