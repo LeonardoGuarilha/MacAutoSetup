@@ -8,11 +8,17 @@ return {
         defaultLayoutType = "dwindle",
         hotkeysEnabled = true,
         ipcEnabled = true, -- necessário para o omniwmctl
-        preventSleepEnabled = true,
+        preventSleepEnabled = false,
+        hyperKeyModifiers = "Control+Option+Shift+Command",
     },
 
     -- Sem atalhos padrão do OmniWM: todos os atalhos vêm do init.luau
-    hotkeys = {},
+    hotkeys = {
+        {
+            binding = "Hyper+Z",
+            id = "redo",
+        },
+    },
 
     -- Workspaces persistentes 1..9 (persistent-workspaces do AeroSpace)
     workspaces = {
@@ -82,5 +88,6 @@ return {
         moveMouseToFocusedWindow = true,
         crossesMonitorAtEdge = true,
         followsWindowToMonitor = true,
+        followsMouse = true,
     },
 }
